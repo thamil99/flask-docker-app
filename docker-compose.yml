@@ -1,0 +1,69 @@
+version: "3.9"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  NoteVault — Multi-container stack
+#  Services:  nginx (port 80)  →  web (Flask/Gunicorn)  →  db (PostgreSQL)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ── 1. Nginx — reverse proxy & public entry point ──────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: nodevault_nginx
+    ports:
+      - "80:80"                           # expose to host on port 80
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web                               # start after Flask is up
+    restart: unless-stopped
+    networks:
+      - app_network
+
+  # ── 2. Web — Flask application (Gunicorn) ──────────────────────────────────
+  web:
+    build: .                              # uses ./Dockerfile
+    container_name: nodevault_web
+    environment:
+      SECRET_KEY: "change-me-in-production-please"
+      DB_HOST: db
+      DB_NAME: notesdb
+      DB_USER: notesuser
+      DB_PASS: notespass
+      FLASK_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy        # wait for postgres health check
+    restart: unless-stopped
+    networks:
+      - app_network
+    # NOTE: no ports exposed here — nginx is the only public entry
+
+  # ── 3. DB — PostgreSQL database ────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: nodevault_db
+    environment:
+      POSTGRES_DB: notesdb
+      POSTGRES_USER: notesuser
+      POSTGRES_PASSWORD: notespass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # persist data between restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notesuser -d notesdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - app_network
+
+# ── Named volume — DB data survives container restarts ─────────────────────
+volumes:
+  postgres_data:
+
+# ── Internal bridge network — containers talk to each other by name ─────────
+networks:
+  app_network:
+    driver: bridge

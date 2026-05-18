@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NoteVault — My Notes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #f5f0e8;
+      --paper: #fdfaf4;
+      --ink: #1a1410;
+      --ink-light: #6b5e4e;
+      --accent: #c4410c;
+      --accent-light: #f5e6df;
+      --border: #d4c9b8;
+      --shadow: rgba(26,20,16,0.08);
+      --note-h: #fffbf0;
+      --note-r: #fff5f5;
+      --note-g: #f0fff4;
+      --note-b: #f0f4ff;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* Sidebar */
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px;
+      background: var(--paper);
+      border-right: 1px solid var(--border);
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-icon { font-size: 1.5rem; }
+
+    .brand-name {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.2rem;
+      color: var(--ink);
+    }
+
+    .user-chip {
+      background: var(--accent-light);
+      border: 1px solid #f0cabb;
+      padding: 8px 12px;
+      font-size: 0.68rem;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+    }
+
+    .new-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 12px;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 20px;
+      transition: opacity 0.2s;
+    }
+
+    .new-btn:hover { opacity: 0.88; }
+
+    .sidebar-section {
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 10px;
+    }
+
+    .color-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+
+    .color-dot {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, transform 0.15s;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.6rem;
+    }
+
+    .color-dot:hover, .color-dot.active { border-color: var(--ink); transform: scale(1.1); }
+    .color-dot.c-all { background: linear-gradient(135deg, #fffbf0, #f0fff4, #f0f4ff, #fff5f5); }
+    .color-dot.c-default { background: var(--note-h); }
+    .color-dot.c-red { background: var(--note-r); }
+    .color-dot.c-green { background: var(--note-g); }
+    .color-dot.c-blue { background: var(--note-b); }
+
+    .stats { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--ink-light); margin-bottom: 6px; }
+    .stat-val { color: var(--ink); font-weight: 500; }
+
+    .logout-btn {
+      background: none;
+      border: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink-light);
+      padding: 8px 12px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+      letter-spacing: 0.05em;
+      transition: all 0.15s;
+    }
+
+    .logout-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Main */
+    .main {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+    }
+
+    .main-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .main-header h2 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.8rem;
+      color: var(--ink);
+    }
+
+    .note-count {
+      font-size: 0.7rem;
+      color: var(--ink-light);
+    }
+
+    /* Notes Grid */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .note-card {
+      background: var(--note-h);
+      border: 1px solid var(--border);
+      padding: 18px;
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.2s;
+      position: relative;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      animation: cardIn 0.25s ease both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .note-card:hover {
+      box-shadow: 0 6px 24px var(--shadow);
+      transform: translateY(-2px);
+    }
+
+    .note-card.c-red { background: var(--note-r); }
+    .note-card.c-green { background: var(--note-g); }
+    .note-card.c-blue { background: var(--note-b); }
+
+    .pin-badge {
+      position: absolute;
+      top: 10px; right: 10px;
+      font-size: 0.75rem;
+      opacity: 0.5;
+    }
+
+    .note-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1rem;
+      color: var(--ink);
+      margin-bottom: 8px;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .note-body {
+      font-size: 0.72rem;
+      color: var(--ink-light);
+      line-height: 1.6;
+      flex: 1;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+    }
+
+    .note-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(0,0,0,0.07);
+    }
+
+    .note-date { font-size: 0.6rem; color: var(--ink-light); opacity: 0.6; }
+
+    .note-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+    .note-card:hover .note-actions { opacity: 1; }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 3px 5px;
+      border-radius: 3px;
+      transition: background 0.15s;
+      color: var(--ink-light);
+    }
+
+    .icon-btn:hover { background: rgba(0,0,0,0.08); }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--ink-light);
+    }
+
+    .empty-state .empty-icon { font-size: 3rem; display: block; margin-bottom: 16px; opacity: 0.4; }
+    .empty-state p { font-size: 0.8rem; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(26,20,16,0.4);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 80px rgba(26,20,16,0.2);
+      width: 100%;
+      max-width: 560px;
+      padding: 32px;
+      animation: modalIn 0.2s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .modal-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.2rem;
+      color: var(--ink);
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--ink-light);
+      padding: 4px 8px;
+    }
+
+    .modal-field { margin-bottom: 16px; }
+    .modal-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .modal-input, .modal-textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--ink);
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal-input:focus, .modal-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-textarea { resize: vertical; min-height: 140px; }
+
+    .color-picker { display: flex; gap: 8px; }
+
+    .color-opt {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .color-opt.selected { border-color: var(--ink); }
+    .color-opt.o-default { background: var(--note-h); }
+    .color-opt.o-red { background: var(--note-r); }
+    .color-opt.o-green { background: var(--note-g); }
+    .color-opt.o-blue { background: var(--note-b); }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      gap: 10px;
+    }
+
+    .pin-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--ink-light);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .modal-save {
+      background: var(--accent);
+      color: white;
+      border: none;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 12px 28px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .modal-save:hover { opacity: 0.88; }
+
+    .modal-delete {
+      background: none;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .modal-delete:hover { background: #fef2f2; }
+
+    @media (max-width: 640px) {
+      .sidebar { display: none; }
+      .main { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">📓</span>
+      <span class="brand-name">NoteVault</span>
+    </div>
+
+    <div class="user-chip">👤 {{ username }}</div>
+
+    <button class="new-btn" onclick="openModal()">+ New Note</button>
+
+    <div class="sidebar-section">Filter by color</div>
+    <div class="color-filters">
+      <div class="color-dot c-all active" title="All" onclick="filterColor(null, this)">✦</div>
+      <div class="color-dot c-default" title="Default" onclick="filterColor('default', this)"></div>
+      <div class="color-dot c-red" title="Red" onclick="filterColor('red', this)"></div>
+      <div class="color-dot c-green" title="Green" onclick="filterColor('green', this)"></div>
+      <div class="color-dot c-blue" title="Blue" onclick="filterColor('blue', this)"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-row"><span>Total notes</span><span class="stat-val" id="stat-total">—</span></div>
+      <div class="stat-row"><span>Pinned</span><span class="stat-val" id="stat-pinned">—</span></div>
+    </div>
+
+    <button class="logout-btn" onclick="logout()">↩ Sign Out</button>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="main-header">
+      <h2>My Notes</h2>
+      <span class="note-count" id="note-count"></span>
+    </div>
+
+    <div class="notes-grid" id="notes-grid">
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <p>Loading notes...</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">New Note</span>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-field">
+      <label class="modal-label">Title</label>
+      <input class="modal-input" id="note-title" placeholder="Note title..." maxlength="120"/>
+    </div>
+
+    <div class="modal-field">
+      <label class="modal-label">Content</label>
+      <textarea class="modal-textarea" id="note-content" placeholder="Write something..."></textarea>
+    </div>
+
+    <div class="modal-field">
+      <label class="modal-label">Color</label>
+      <div class="color-picker">
+        <div class="color-opt o-default selected" data-color="default" onclick="selectColor(this)"></div>
+        <div class="color-opt o-red" data-color="red" onclick="selectColor(this)"></div>
+        <div class="color-opt o-green" data-color="green" onclick="selectColor(this)"></div>
+        <div class="color-opt o-blue" data-color="blue" onclick="selectColor(this)"></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <label class="pin-toggle">
+        <input type="checkbox" id="note-pinned"/> 📌 Pin this note
+      </label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="modal-delete" id="delete-btn" style="display:none" onclick="deleteNote()">🗑 Delete</button>
+        <button class="modal-save" onclick="saveNote()">Save Note</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let notes = [];
+  let currentFilter = null;
+  let editingId = null;
+
+  // ── API ────────────────────────────────────────────────────────────────────
+
+  async function loadNotes() {
+    const res = await fetch('/api/notes');
+    notes = await res.json();
+    renderNotes();
+  }
+
+  async function saveNote() {
+    const payload = {
+      title: document.getElementById('note-title').value.trim() || 'Untitled',
+      content: document.getElementById('note-content').value,
+      color: document.querySelector('.color-opt.selected')?.dataset.color || 'default',
+      pinned: document.getElementById('note-pinned').checked
+    };
+
+    if (editingId) {
+      await fetch(`/api/notes/${editingId}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+    } else {
+      await fetch('/api/notes', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+    }
+    closeModal();
+    loadNotes();
+  }
+
+  async function deleteNote() {
+    if (!editingId) return;
+    if (!confirm('Delete this note?')) return;
+    await fetch(`/api/notes/${editingId}`, { method: 'DELETE' });
+    closeModal();
+    loadNotes();
+  }
+
+  async function logout() {
+    await fetch('/api/logout', { method: 'POST' });
+    window.location = '/login';
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+
+  function renderNotes() {
+    const grid = document.getElementById('notes-grid');
+    let filtered = currentFilter ? notes.filter(n => n.color === currentFilter) : notes;
+
+    document.getElementById('stat-total').textContent = notes.length;
+    document.getElementById('stat-pinned').textContent = notes.filter(n => n.pinned).length;
+    document.getElementById('note-count').textContent =
+      filtered.length === notes.length ? `${notes.length} notes` : `${filtered.length} / ${notes.length} notes`;
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-state"><span class="empty-icon">📭</span><p>${currentFilter ? 'No notes with this colour.' : 'No notes yet. Hit + New Note!'}</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(n => `
+      <div class="note-card c-${n.color}" onclick="openModal(${n.id})">
+        ${n.pinned ? '<span class="pin-badge">📌</span>' : ''}
+        <div class="note-title">${escHtml(n.title)}</div>
+        <div class="note-body">${escHtml(n.content || '')}</div>
+        <div class="note-footer">
+          <span class="note-date">${fmtDate(n.updated_at)}</span>
+          <div class="note-actions">
+            <button class="icon-btn" onclick="event.stopPropagation(); quickPin(${n.id}, ${!n.pinned})" title="${n.pinned ? 'Unpin' : 'Pin'}">${n.pinned ? '📌' : '📎'}</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── Modal ──────────────────────────────────────────────────────────────────
+
+  function openModal(id = null) {
+    editingId = id;
+    const note = id ? notes.find(n => n.id === id) : null;
+
+    document.getElementById('modal-title').textContent = id ? 'Edit Note' : 'New Note';
+    document.getElementById('note-title').value = note?.title || '';
+    document.getElementById('note-content').value = note?.content || '';
+    document.getElementById('note-pinned').checked = note?.pinned || false;
+    document.getElementById('delete-btn').style.display = id ? 'inline-block' : 'none';
+
+    document.querySelectorAll('.color-opt').forEach(el => el.classList.remove('selected'));
+    const colorMatch = document.querySelector(`.color-opt.o-${note?.color || 'default'}`);
+    if (colorMatch) colorMatch.classList.add('selected');
+
+    document.getElementById('modal-overlay').classList.add('open');
+    setTimeout(() => document.getElementById('note-title').focus(), 100);
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+    editingId = null;
+  }
+
+  function selectColor(el) {
+    document.querySelectorAll('.color-opt').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function filterColor(color, el) {
+    currentFilter = color;
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+    el.classList.add('active');
+    renderNotes();
+  }
+
+  async function quickPin(id, pinned) {
+    const note = notes.find(n => n.id === id);
+    await fetch(`/api/notes/${id}`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ ...note, pinned })
+    });
+    loadNotes();
+  }
+
+  // ── Utils ──────────────────────────────────────────────────────────────────
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+  }
+
+  document.getElementById('modal-overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  // Init
+  loadNotes();
+</script>
+</body>
+</html>

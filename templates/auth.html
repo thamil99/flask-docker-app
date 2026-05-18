@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NoteVault — {{ mode|capitalize }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #f5f0e8;
+      --paper: #fdfaf4;
+      --ink: #1a1410;
+      --ink-light: #6b5e4e;
+      --accent: #c4410c;
+      --accent-light: #f5e6df;
+      --border: #d4c9b8;
+      --shadow: rgba(26,20,16,0.08);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Mono', monospace;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c4b89a' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 32px var(--shadow), 0 1px 0 rgba(255,255,255,0.8) inset;
+      padding: 48px 44px;
+      width: 100%;
+      max-width: 420px;
+      position: relative;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 28px;
+      width: 2px;
+      height: 100%;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 28px,
+        var(--border) 28px,
+        var(--border) 29px
+      );
+      opacity: 0.4;
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .brand-icon {
+      font-size: 2.4rem;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .brand h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2rem;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.7rem;
+      color: var(--ink-light);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 10px;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.2s;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .field { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-light);
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--ink);
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      border: none;
+      color: white;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 14px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:hover { opacity: 0.9; }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .error-msg {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 0.72rem;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .hint {
+      font-size: 0.68rem;
+      color: var(--ink-light);
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .hint a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="brand">
+    <span class="brand-icon">📓</span>
+    <h1>NoteVault</h1>
+    <p>Your private notes, containerised</p>
+  </div>
+
+  <div class="tabs">
+    <a href="/login" class="tab {% if mode == 'login' %}active{% endif %}">Sign In</a>
+    <a href="/register" class="tab {% if mode == 'register' %}active{% endif %}">Register</a>
+  </div>
+
+  <div class="error-msg" id="err"></div>
+
+  {% if mode == 'login' %}
+  <div class="field">
+    <label>Username</label>
+    <input type="text" id="username" placeholder="your username" autocomplete="username"/>
+  </div>
+  <div class="field">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password"/>
+  </div>
+  <button class="btn" id="submit-btn" onclick="handleLogin()">Sign In →</button>
+  <p class="hint">No account? <a href="/register">Register here</a></p>
+
+  {% else %}
+  <div class="field">
+    <label>Username</label>
+    <input type="text" id="username" placeholder="choose a username" autocomplete="username"/>
+  </div>
+  <div class="field">
+    <label>Password <span style="font-size:0.6rem;opacity:0.6">(min 6 chars)</span></label>
+    <input type="password" id="password" placeholder="••••••••" autocomplete="new-password"/>
+  </div>
+  <button class="btn" id="submit-btn" onclick="handleRegister()">Create Account →</button>
+  <p class="hint">Have an account? <a href="/login">Sign in</a></p>
+  {% endif %}
+</div>
+
+<script>
+  function showError(msg) {
+    const el = document.getElementById('err');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function setLoading(loading) {
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = loading;
+    btn.textContent = loading ? 'Please wait...' : (btn.textContent.includes('Create') ? 'Create Account →' : 'Sign In →');
+  }
+
+  async function handleLogin() {
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+    if (!u || !p) return showError('Please fill in all fields.');
+    setLoading(true);
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const data = await res.json();
+    setLoading(false);
+    if (data.ok) window.location = '/notes';
+    else showError(data.error || 'Login failed.');
+  }
+
+  async function handleRegister() {
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+    if (!u || !p) return showError('Please fill in all fields.');
+    setLoading(true);
+    const res = await fetch('/api/register', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const data = await res.json();
+    setLoading(false);
+    if (data.ok) window.location = '/notes';
+    else showError(data.error || 'Registration failed.');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      {% if mode == 'login' %}handleLogin();{% else %}handleRegister();{% endif %}
+    }
+  });
+</script>
+</body>
+</html>
